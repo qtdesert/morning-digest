@@ -1,10 +1,5 @@
-name: One-off - store settings
-on:
-  workflow_dispatch:
-    inputs:
-      settings:
-        description: "settings JSON"
-        required: true
+name: Tidy the settings email
+on: workflow_dispatch
 jobs:
   store:
     runs-on: ubuntu-latest
@@ -16,4 +11,3 @@ jobs:
       - run: python store_settings.py
         env:
           FASTMAIL_API_TOKEN: ${{ secrets.FASTMAIL_API_TOKEN }}
-          SETTINGS_JSON: ${{ github.event.inputs.settings }}
