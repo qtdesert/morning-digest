@@ -1,0 +1,30 @@
+name: Daily schedule
+
+# Started by an external scheduler with {"ref":"main","inputs":{"job":"revue|collect|send|catchup"}}.
+# GitHub's own timers are not used: they ran hours late.
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "revue, collect, send or catchup"
+        default: ""
+
+permissions:
+  actions: write
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      JOB: ${{ github.event.inputs.job }}
+    steps:
+      - shell: bash
+        run: |
+          run() { gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$1/dispatches" -f ref=main "${@:2}"; echo "started $1"; }
+          case "$JOB" in
+            revue) run revue.yml -f 'inputs[preview]=false' ;;
+            collect) run collect.yml ;;
+            send|catchup) run send.yml -f 'inputs[wait]=0' ;;
+            *) echo "nothing to start" ;;
+          esac

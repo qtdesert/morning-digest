@@ -1,0 +1,28 @@
+name: 1 - Index newsletter images (and send the digest when ready)
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "How many hours back to look"
+        default: "26"
+      rebuild:
+        description: "Redo existing indexes in this window (true/false)"
+        default: "false"
+concurrency:
+  group: send
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FASTMAIL_API_TOKEN: ${{ secrets.FASTMAIL_API_TOKEN }}
+      DIGEST_CONFIG: ${{ secrets.DIGEST_CONFIG }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - run: python digest/collect.py --hours "${{ github.event.inputs.hours || '26' }}" $([ "${{ github.event.inputs.rebuild }}" = "true" ] && echo --rebuild)
+      - name: Send the digest if its draft is ready
+        run: python digest/render.py --wait 0

@@ -1,0 +1,52 @@
+name: 2 - Send the digest email
+on:
+  workflow_dispatch:
+    inputs:
+      wait:
+        description: "Minutes to wait for the draft"
+        default: "0"
+      fio_hours:
+        description: "How far back to look for the verbatim section's email (hours)"
+        default: "30"
+      file:
+        description: "Optional: send this saved edition from the repo instead of the draft"
+        default: ""
+      subject:
+        description: "Subject for a saved edition"
+        default: ""
+      base_subject:
+        description: "Optional: update this already-sent edition with the edits file"
+        default: ""
+      draft_subject:
+        description: "Optional: send the test draft with exactly this subject"
+        default: ""
+concurrency:
+  group: send
+  cancel-in-progress: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - run: |
+          if [ -n "$DRAFT" ]; then
+            python digest/render.py --draft-subject "$DRAFT" --subject "$SUBJECT"
+          elif [ -n "$BASE" ]; then
+            python digest/render.py --base-subject "$BASE" --edits "$FILE" --subject "$SUBJECT"
+          elif [ -n "$FILE" ]; then
+            python digest/render.py --send-file "$FILE" --subject "$SUBJECT"
+          else
+            python digest/render.py --wait "${{ github.event.inputs.wait || '0' }}"
+          fi
+        env:
+          FASTMAIL_API_TOKEN: ${{ secrets.FASTMAIL_API_TOKEN }}
+          DIGEST_CONFIG: ${{ secrets.DIGEST_CONFIG }}
+          FILE: ${{ github.event.inputs.file }}
+          BASE: ${{ github.event.inputs.base_subject }}
+          DRAFT: ${{ github.event.inputs.draft_subject }}
+          SUBJECT: ${{ github.event.inputs.subject }}
+          FIO_HOURS: ${{ github.event.inputs.fio_hours || '30' }}
