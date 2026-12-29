@@ -113,7 +113,7 @@ def style(html):
         for p in el.find_all(["p", "li"]):
             p["style"] = p["style"].replace("margin:0 0 14px", "margin:0 0 10px")
         first = el.find("strong")
-        if first and first.get_text().lower().startswith("worth savoring"):
+        if first and first.get_text().lower().startswith(("worth savoring", "à savourer", "a savourer")):
             label = first.get_text()
             if not in_fr and any(k in label.lower() for k in NYT_KEYS):
                 nyt_box(el, first, label)
@@ -134,7 +134,7 @@ def style(html):
     captions(soup)
     for h2 in soup.find_all("h2"):
         name = h2.get_text(strip=True).lower()
-        if name.startswith("front page") or name.startswith("à la une") or name.startswith("a la une"):
+        if name.startswith(("front page", "à la une", "a la une", "la une du monde")):
             front_layout(soup, h2)
     return str(soup)
 
@@ -301,7 +301,7 @@ def build_html(md_text, subject, j=None, masthead="cid:masthead@digest"):
         block = verbatim_block(j, m.group(1), m.group(2) or "")
         md_text = FIO.sub("\n\nVERBATIM_BLOCK_HERE\n\n", md_text, count=1)
     # Keep each labelled box separate: markdown would merge back-to-back blockquotes into one.
-    md_text = re.sub(r"(?m)^(> \*\*(?:Worth savoring|" + re.escape(VB.get("section") or "Worth savoring") + "))", r"<!-- box -->\n\n\1", md_text)
+    md_text = re.sub(r"(?m)^(> \*\*(?:Worth savoring|À savourer|" + re.escape(VB.get("section") or "Worth savoring") + "))", r"<!-- box -->\n\n\1", md_text)
     # "**Rugby · **" is not valid bold (space before the closing **): make it "**Rugby** · ".
     md_text = re.sub(r"(?m)^\*\*([^*\n]+?)\s*·\s*\*\*\s*", r"**\1** · ", md_text)
     body = style(markdown.markdown(md_text, extensions=["extra", "sane_lists"]))
